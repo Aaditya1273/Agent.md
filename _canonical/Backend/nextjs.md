@@ -34,8 +34,9 @@ export const db = new PrismaClient();
 - Anything referenced by a `"use client"` module — including transitively — ends
   up in the bundle. **Never** import a module holding secrets from a client
   component.
-- Only `NEXT_PUBLIC_*` environment variables reach the browser, and they are
-  inlined at build time. Everything else is server-side; never prefix a secret.
+- Environment variables are server-only by default. Direct references to
+  `NEXT_PUBLIC_*` variables are inlined into the client bundle at build time.
+  Never prefix a secret or expose it through `next.config.js`'s `env` option.
 - Data passed from a Server Component to a Client Component is **serialised into
   the RSC payload** and exposed to the browser. Passing a full user row can
   expose sensitive fields such as password hashes.
@@ -89,7 +90,7 @@ Never place personalised data in a shared cache.
 
 | Layer | Controls |
 | --- | --- |
-| `fetch` memoisation | Per-request deduplication of identical calls |
+| `fetch` memoisation | Deduplication of identical GET requests within a React render pass |
 | Data cache | `fetch(url, { cache, next: { revalidate, tags } })` |
 | Full route cache | Static rendering of a route at build time |
 | Router cache | Client-side, per navigation |
@@ -156,8 +157,9 @@ Actions are for mutations. Fetch data in server components.
   → `Database/prisma`
 - Long work does not belong in a request — serverless functions have hard
   execution limits. Enqueue it. → `Backend/background-jobs`
-- Use `proxy.ts` instead of the deprecated `middleware.ts` convention.
-  Proxy uses the Node.js runtime. Scope its `matcher` tightly to avoid
+- Prefer `proxy.ts` over the deprecated `middleware.ts` convention.
+  Proxy uses the Node.js runtime. Retain `middleware.ts` if the Edge
+  runtime is required. Scope its `matcher` tightly to avoid
   unnecessary execution on static assets and keep it free of blocking I/O.
 - Set security headers in `next.config.js` headers or Proxy, and use a
   nonce-based CSP rather than `unsafe-inline`. → `Security/headers`
@@ -191,7 +193,7 @@ Actions are for mutations. Fetch data in server components.
 # Checklist
 
 - [ ] Server-only modules are marked with `server-only`
-- [ ] No secret is exposed through a `NEXT_PUBLIC_` variable
+- [ ] No secret is exposed through `NEXT_PUBLIC_*` variables or the `next.config.js` `env` option
 - [ ] Environment variables are validated at startup
 - [ ] Data crossing to client components is explicitly projected
 - [ ] Every route handler authenticates and authorizes independently of Proxy
@@ -208,5 +210,5 @@ Actions are for mutations. Fetch data in server components.
 - [ ] No in-memory state is relied on across invocations
 - [ ] One module-scope database client behind a connection pooler
 - [ ] Long-running work is queued, not run in a request
-- [ ] `proxy.ts` has a tight matcher and no blocking I/O
+- [ ] Proxy or Edge middleware has a tight matcher and no blocking I/O
 - [ ] Security headers and a nonce-based CSP are configured
