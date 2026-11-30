@@ -96,12 +96,20 @@ Never place personalised data in a shared cache.
 | Router cache | Client-side, per navigation |
 
 ```ts
+// Read path: cache public data with a tag
 const res = await fetch(url, { next: { revalidate: 60, tags: ["orders"] } });
-revalidateTag("orders", "max"); // stale-while-revalidate
 
 // Anything user-specific must never be cached
-const userRes  = await fetch(url, { cache: "no-store" });
+const userRes = await fetch(url, { cache: "no-store" });
 ```
+
+Invalidate cached data after a successful mutation in a Server Action or
+Route Handler, never during Server Component rendering.
+
+```ts
+revalidateTag("orders", "max"); // stale-while-revalidate
+```
+
 
 - **Any request whose response depends on the user must be `no-store`.** Caching a
   personalised response and serving it to another visitor is the highest-impact
