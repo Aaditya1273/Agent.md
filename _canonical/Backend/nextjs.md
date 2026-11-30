@@ -4,8 +4,8 @@ category: Backend
 description: Next.js as a backend — server/client boundaries, route handlers, caching semantics, Server Actions, and keeping secrets out of the bundle.
 license: MIT
 author: Agent.md maintainers
-last-verified: 2026-08-23
-reviewed-by: unreviewed
+last-verified: 2026-11-30
+reviewed-by: dkprajapat1
 version: 2.0.0
 ---
 
@@ -36,8 +36,9 @@ export const db = new PrismaClient();
   component.
 - Only `NEXT_PUBLIC_*` environment variables reach the browser, and they are
   inlined at build time. Everything else is server-side; never prefix a secret.
-- Data returned from a server component to a client component is **serialised into
-  the HTML**. Returning a full user row sends the password hash to the browser.
+- Data passed from a Server Component to a Client Component is **serialised into
+  the RSC payload** and exposed to the browser. Passing a full user row can
+  expose sensitive fields such as password hashes.
   Project explicit fields. → `Security/secret-management`
 
 Validate environment variables at startup and fail the boot on a missing one,
@@ -61,22 +62,30 @@ export async function POST(req: Request) {
 }
 ```
 
-- Authenticate and authorize **inside every handler**. Middleware is a coarse
-  filter running on a different runtime — it is not the authorization layer.
+- Authenticate and authorize **inside every handler**. Proxy (`proxy.ts`) is a
+  preliminary request filter — it is not the authorization layer.
 - Validate every body, query and route parameter against a schema.
   → `Backend/validation`
+- Await `cookies()`, `headers()`, `draftMode()` and route `params` before
+  accessing their values. Page `searchParams` is also asynchronous.
+  Synchronous access is no longer supported in Next.js 16.
 - Set `Cache-Control: no-store` on any authenticated response. A cached
   authenticated response served to another user is a real and recurring bug class.
 - Return proper status codes and one consistent error shape. → `API/rest`
-- Declare `export const runtime = "nodejs"` or `"edge"` deliberately — the edge
-  runtime has no Node APIs and most database drivers do not work there.
+- Use the Node.js runtime for database-backed routes. Only select the Edge
+  runtime when all dependencies support it. Cache Components require the
+  Node.js runtime.
 
 ---
 
 # Caching: know which cache you are in
+Next.js caches at several layers. Do not assume that `fetch` responses are
+cached by default. Declare caching behaviour explicitly.
 
-Next.js caches at several layers, and the defaults change between versions. Be
-explicit rather than relying on them.
+The following cache model applies when Cache Components are disabled.
+When `cacheComponents: true` is enabled, use `"use cache"`, `cacheLife`
+and `cacheTag` to explicitly cache eligible data and components.
+Never place personalised data in a shared cache.
 
 | Layer | Controls |
 | --- | --- |
@@ -87,10 +96,10 @@ explicit rather than relying on them.
 
 ```ts
 const res = await fetch(url, { next: { revalidate: 60, tags: ["orders"] } });
-revalidateTag("orders");     // after a mutation — precise invalidation
+revalidateTag("orders", "max"); // stale-while-revalidate
 
 // Anything user-specific must never be cached
-const res = await fetch(url, { cache: "no-store" });
+const userRes  = await fetch(url, { cache: "no-store" });
 ```
 
 - **Any request whose response depends on the user must be `no-store`.** Caching a
@@ -98,8 +107,10 @@ const res = await fetch(url, { cache: "no-store" });
   Next.js caching bug.
 - Reading `cookies()` or `headers()` makes a route dynamic. That is correct — do
   not work around it to force static rendering of authenticated content.
-- Use `revalidateTag`/`revalidatePath` after mutations. Stale data after a
-  successful write is what users report as "it didn't save".
+- Use `revalidateTag(tag, "max")` for stale-while-revalidate behaviour.
+  Use `updateTag(tag)` inside Server Actions when the user must immediately
+  see their own writes. Use `revalidatePath` for path-specific invalidation.
+  Do not use the deprecated single-argument `revalidateTag(tag)`.
 - Verify with `next build` output which routes are static (`○`) and which are
   dynamic (`ƒ`). A route you expected to be dynamic rendering statically is a
   correctness bug, not a performance note.
@@ -145,10 +156,13 @@ Actions are for mutations. Fetch data in server components.
   → `Database/prisma`
 - Long work does not belong in a request — serverless functions have hard
   execution limits. Enqueue it. → `Backend/background-jobs`
-- `middleware.ts` runs on every matched request including static assets; scope its
-  `matcher` tightly and keep it free of blocking I/O.
-- Set security headers in `next.config.js` headers or middleware, and use a
+- Use `proxy.ts` instead of the deprecated `middleware.ts` convention.
+  Proxy uses the Node.js runtime. Scope its `matcher` tightly to avoid
+  unnecessary execution on static assets and keep it free of blocking I/O.
+- Set security headers in `next.config.js` headers or Proxy, and use a
   nonce-based CSP rather than `unsafe-inline`. → `Security/headers`
+- Turbopack is the default bundler for `next dev` and `next build` in
+  Next.js 16. Use `--webpack` when Webpack-specific configuration is required.
 
 ---
 
@@ -158,19 +172,19 @@ Actions are for mutations. Fetch data in server components.
 | --- | --- | --- |
 | Secret module imported by a client component | Secret ships in the browser bundle | `server-only` |
 | Secret in a `NEXT_PUBLIC_` variable | Inlined into client JavaScript | Server-side variable |
-| Returning a full database row to a client component | Serialised into the HTML | Project explicit fields |
-| Authorization only in `middleware.ts` | Coarse, different runtime, easily bypassed | Check in every handler and action |
+| Returning a full database row to a client component | Sensitive fields exposed through the RSC payload | Project explicit fields |
+| Authorization only in `proxy.ts` | Preliminary request filtering is not authorization | Check in every handler and action |
 | Server Action without auth or validation | It is a public endpoint | Authenticate, authorize, validate |
 | Fetch-then-check ownership | One missed branch leaks data | Scope inside the query |
 | Caching a personalised response | Served to another user | `no-store` for authenticated data |
-| No revalidation after mutation | Users see stale data | `revalidateTag` / `revalidatePath` |
+| No revalidation after mutation | Users see stale data | `updateTag`, `revalidateTag(tag, "max")` or `revalidatePath` |
 | Relying on default cache behaviour | Changes between versions | Explicit `cache` and `revalidate` |
 | In-memory rate limiter | Per-instance, resets constantly | Shared store |
 | New database client per request | Connection exhaustion | Module-scope client + pooler |
 | Long-running work in a handler | Hits the execution limit | Background job |
-| Broad middleware `matcher` | Runs on every asset | Scope tightly |
+| Broad Proxy `matcher` | Unnecessary execution on static assets | Scope tightly |
 | `unsafe-inline` CSP | Defeats the point of a CSP | Nonce-based |
-| Runtime not declared | Edge runtime breaks database drivers | Declare it explicitly |
+| Incompatible runtime | Database drivers or Cache Components may not work | Use the Node.js runtime when required |
 
 ---
 
@@ -180,17 +194,19 @@ Actions are for mutations. Fetch data in server components.
 - [ ] No secret is exposed through a `NEXT_PUBLIC_` variable
 - [ ] Environment variables are validated at startup
 - [ ] Data crossing to client components is explicitly projected
-- [ ] Every route handler authenticates and authorizes independently of middleware
+- [ ] Every route handler authenticates and authorizes independently of Proxy
+- [ ] Asynchronous request APIs are awaited before accessing their values
 - [ ] Every route handler validates its input against a schema
 - [ ] Authenticated responses set `Cache-Control: no-store`
-- [ ] The runtime (`nodejs` / `edge`) is declared per route
+- [ ] Runtime selection is compatible with dependencies and Cache Components
 - [ ] Cache behaviour is explicit; personalised data is never cached
-- [ ] Mutations call `revalidateTag` or `revalidatePath`
+- [ ] Mutations use the appropriate `updateTag`, `revalidateTag` or `revalidatePath` API
+- [ ] No deprecated single-argument `revalidateTag` calls remain
 - [ ] `next build` output has been checked for unexpectedly static routes
 - [ ] Every Server Action authenticates, authorizes and validates its arguments
 - [ ] Queries are scoped by tenant inside the `where` clause
 - [ ] No in-memory state is relied on across invocations
 - [ ] One module-scope database client behind a connection pooler
 - [ ] Long-running work is queued, not run in a request
-- [ ] `middleware.ts` has a tight matcher and no blocking I/O
+- [ ] `proxy.ts` has a tight matcher and no blocking I/O
 - [ ] Security headers and a nonce-based CSP are configured
