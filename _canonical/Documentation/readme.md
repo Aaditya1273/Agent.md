@@ -1,7 +1,7 @@
 ---
 name: readme
 category: Documentation
-description: README writing rules — project purpose, runnable quick starts, verified commands, meaningful badges, and documentation boundaries.
+description: README writing rules — prevent models from placing feature lists and decorative badges before runnable setup, inventing commands, and duplicating documentation.
 license: MIT
 author: Agent.md maintainers
 last-verified: 2026-12-03
@@ -20,7 +20,7 @@ over promotional content and implementation details.
 # Describe the project, not the stack
 
 ```markdown
-<!-- Wrong -->
+<!-- Wrong: lists technologies and makes unsupported claims without explaining the project's purpose -->
 # Task Manager
 A modern, production-ready application built with Node.js and MongoDB.
 
@@ -61,10 +61,10 @@ runnable setup instructions. Keep the first command near the top.
 → [Google — Organizing documents](https://developers.google.com/tech-writing/two/large-docs)
 
 ---
-# Badges are metadata, not documentation
+# Keep only useful badges
 
 ```markdown
-<!-- Wrong: promotional badges before any project description -->
+<!-- Wrong: decorative badges obscure the project description and delay setup -->
 # Task Manager
 ![Fast](badge-url)
 ![Awesome](badge-url)
@@ -89,7 +89,7 @@ npm lockfile, a `dev` script serving port 3000, and no required
 external configuration.
 
 ````markdown
-<!-- Wrong -->
+<!-- Wrong: vague instructions leave readers without runnable setup commands -->
 Install the dependencies and start the server.
 
 <!-- Right -->
@@ -122,7 +122,7 @@ disclose when instructions have not been executed.
 # Configure before execution
 
 ```markdown
-<!-- Wrong -->
+<!-- Wrong: starting before required configuration can cause startup errors -->
 Run `npm run dev`. Configure the database if startup fails.
 
 <!-- Right: assumes these settings and files exist -->
@@ -148,7 +148,7 @@ or weak credentials presented as usable configuration.
 # Show usage, not just installation
 
 ````markdown
-<!-- Wrong -->
+<!-- Wrong: describes functionality without showing how to exercise it -->
 The API supports task management.
 
 <!-- Right: assumes a local unauthenticated POST /tasks endpoint -->
@@ -178,18 +178,26 @@ API references, architecture and deployment guides, `CONTRIBUTING.md`,
 `CHANGELOG.md`, and `LICENSE` as appropriate.
 
 ```markdown
-<!-- Wrong: branch-specific link to a local file -->
+<!-- Wrong: hardcoded repository and branch may point to the wrong revision in a fork or another branch -->
 [API reference](https://github.com/owner/project/blob/main/docs/api.md)
 
-<!-- Right: relative to the root README -->
+<!-- Right: relative to the root README when rendered on GitHub -->
 [API reference](docs/api.md)
 ```
 
-Use relative links for repository-local files. Verify every target.
-Do not invent documentation paths or create empty sections. Small
-projects may keep all necessary documentation in the README.
+Use relative links for repository-local files in GitHub project READMEs.
 
-→ [GitHub — Relative links](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes#relative-links-and-image-paths-in-markdown-files)
+For npm package READMEs, rely on relative links only when `package.json`
+has valid repository metadata, including `repository.directory` for
+packages in subdirectories where applicable. Otherwise, use verified
+absolute URLs to the intended repository files.
+
+Verify links in their intended rendering environment. Do not invent
+documentation paths or create empty sections. Small projects may keep
+all necessary documentation in the README.
+
+→ [GitHub — Relative links](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes#relative-links-and-image-paths-in-markdown-files),
+[npm — README relative link resolution](https://github.com/npm/feedback/discussions/210)
 
 ---
 # Anti-patterns
@@ -217,5 +225,5 @@ projects may keep all necessary documentation in the README.
 - [ ] A minimal example demonstrates primary functionality
 - [ ] Expected results are separate from observed results
 - [ ] Setup is tested or untested status is disclosed
-- [ ] Local links are relative and targets exist; detailed docs are not duplicated
+- [ ] Links resolve in their intended rendering environment; detailed docs are not duplicated
 - [ ] Support, contribution, and licence information match the project
