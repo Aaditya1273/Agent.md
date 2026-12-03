@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./claude/**)",
+      "Edit(./open-ai/**)",
+      "Edit(./gemini/**)",
+      "Edit(./qwen/**)",
+      "Edit(./deepseek/**)",
+      "Edit(./grok/**)",
+      "Edit(./glm/**)",
+      "Edit(./kimi/**)",
+      "Edit(./minimax/**)",
+      "Edit(./mistral/**)",
+      "Edit(./sarvam-ai/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)"
+    ]
+  }
+}
