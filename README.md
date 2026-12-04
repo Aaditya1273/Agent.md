@@ -19,9 +19,10 @@ npx activate-agentmd audit your/repo
 ```
 
 **New: [Agent.md Autopilot](https://github.com/apps/agent-md-autopilot), the GitHub App.** Install it once and it works by itself:
-it comments on a pull request only when it changes what your agents read or may run, turns the corrections your reviewers
-keep giving AI-written PRs into rules every agent follows, and opens one setup PR that makes the "never" lines in your files
-real permissions. Deterministic checks; no model decides anything.<br>
+it leaves one comment on every pull request (the problems for your agents, or an all-clear), holds the PRs your AI agents
+open to the rules your `AGENTS.md` and `CLAUDE.md` already state, turns the corrections your reviewers keep giving into rules,
+and opens a PR that makes each new "never" rule a real permission: a block, or an ask-first when the rule allows an exception.
+Deterministic checks; no model decides anything.<br>
 **[Install on GitHub](https://github.com/apps/agent-md-autopilot/installations/new)** · [Dashboard](https://app.agentmd.tech)
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
@@ -72,7 +73,7 @@ Real output, on a small example repo:
 | `npx activate-agentmd lint --fix` | Delete what only costs tokens, and tell the agent to follow the code when a file drifted from it |
 | `npx activate-agentmd guard --install` | Block typosquats, untrusted indexes and vulnerable pins before the agent's `pip` / `npm install` runs |
 | `npx activate-agentmd pin --install` | Keep the hard rules in context through compaction: they come back after every `/compact` and resume |
-| `npx activate-agentmd enforce --write` | Turn "never do X" lines into permission deny rules, and see which rules are still prose only |
+| `npx activate-agentmd enforce --write` | Turn "never do X" lines into permissions (block, or ask first when the rule allows an exception), and see which rules are still prose only |
 | `npx activate-agentmd learn` | The corrections you keep giving your agent, and the refusals it keeps hitting, proposed as rules; `--pr` opens them as a pull request |
 | `npx activate-agentmd broker run --aws -- claude` | Run the agent with short-lived credentials and your long-lived logins out of reach (AWS, GitHub App, GCP, Azure) |
 | `npx activate-agentmd digest` | One message on the last 7 days: what the guard stopped, rules learned, rules in force, broker runs, lint |
@@ -124,7 +125,7 @@ In 320 runs across 40 projects, **90.1% of agent choices followed an outdated in
 | --- | --- | --- |
 | 🔒 | **`lint` / `audit`**: 26 deterministic checks on every file an agent reads: leaked keys, prompt injection, invisible Unicode, hidden HTML-comment instructions, look-alike packages, untrusted install sources, unpinned MCP servers, shell-wide permission grants, contradictions, file-vs-code drift, duplicate skills, bloat, dead references, stale pins. `--fix` deletes what only costs tokens. Exit 1 in CI; SARIF for code scanning. | Secrets, injected instructions and poisoned setup steps reaching the model; files that drifted from the code |
 | 📌 | **`pin`**: a Claude Code `SessionStart` hook that re-injects the hard rules after every `/compact` and resume, inside a token budget you set. | Rules that disappear halfway through a long session |
-| ⛔ | **`enforce`**: compiles one-reading "never" lines (force-push, push to main, `rm -rf`, editing `.env`, `sudo`, publish, `terraform`, `kubectl`, `curl \| sh` …) into `permissions.deny`, and reports what stays prose. `--check` fails CI on a gap. | "Never" that nothing enforces |
+| ⛔ | **`enforce`**: reads every "never" sentence for the exact command, path or code it bans ("never run `tsc` directly", "never edit `docs/generated/`", "never `gh pr merge`", "do not use npm/yarn/pnpm", force-push, `rm -rf`, `.env` …) and writes it as a permission for Claude Code, Codex and the runtime guard: blocked when the rule is unconditional, ask-first when it has an exception ("unless asked"). Reports what stays prose. `--check` fails CI on a gap. On 570 real rules from 72 public repos it compiles 76 of the 130 enforceable ones, with no false compilation. | "Never" that nothing enforces |
 | 🚦 | **Runtime guard** (attached by `init`): a hook before every tool call in Claude Code, Gemini CLI and Cursor. Irreversible actions (force-push, dropping a database, deleting a volume) pause for a person; the project's own "never" lines are refused, citing the line; look-alike package installs pause with no network; every refusal is signed. No model in the loop. | An agent doing the one thing the file said never to do |
 | 🛡 | **`guard`**: a pre-install gate for the agent's own `pip` / `npm` / `uv` commands: typosquats, separator confusion, untrusted `--extra-index-url` and registries, plain-HTTP indexes, hidden directives in requirements files, known-vulnerable pins (OSV). | Agents install from an untrusted index almost unconditionally |
 | 🧠 | **`learn`** and **`memory`**: `learn` reads your own local session logs for the corrections you keep giving ("use pnpm", "don't touch the migrations") and the guard's repeated refusals, and proposes them as rules, locally or as a pull request (`--pr`). Nothing is kept without you. `memory on` blocks an action refused twice in the project, and never refuses anything else. | Repeating yourself to the agent every day |
