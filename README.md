@@ -20,20 +20,20 @@ npx activate-agentmd audit your/repo
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
 [![31 checks](https://img.shields.io/badge/lint-31%20deterministic%20checks-4bc680)](docs/check.md)
-[![License](https://img.shields.io/badge/license-MIT%20CLI%20%C2%B7%20closed--source%20guard-blue.svg)](#-whats-open-and-what-runs-where)
+[![License](https://img.shields.io/badge/license-MIT%20CLI%20%C2%B7%20closed--source%20guard-blue.svg)](#whats-open-and-what-runs-where)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AmukvXywRr)
 
-**[What it does](#-what-it-does) · [Try to sneak something past it](#-try-to-sneak-something-past-it) · [Measured](#-measured-with-limits) · [Open and closed](#-whats-open-and-what-runs-where) · [Docs](docs/README.md)**
+**[What it does](#what-it-does) · [Try to sneak something past it](#try-to-sneak-something-past-it) · [Measured](#measured-with-limits) · [Open and closed](#whats-open-and-what-runs-where) · [Docs](docs/README.md)**
 
 <img src="assets/lint.gif" alt="agentmd lint finding a leaked key, a package-swap attack, a hidden instruction, a conflict and a stale path in CLAUDE.md" width="92%">
 
 </div>
 
-## 🧭 What it does
+## What it does
 
 Four jobs, for Claude Code, Cursor, Codex, Copilot and Gemini CLI.
 
-### 🔒 Check every file an agent reads
+### Check every file an agent reads
 
 ```bash
 npx activate-agentmd lint                 # this repo; exit 1 in CI, SARIF for code scanning
@@ -42,7 +42,7 @@ npx activate-agentmd audit owner/repo     # any public repo, without cloning it
 
 31 deterministic checks on instruction files, rules, skills and their scripts, subagents, hooks, memory files and MCP configs: leaked keys, prompt injection, invisible Unicode, instructions hidden in HTML comments, look-alike packages, untrusted install sources, repos that run a command the moment an agent opens them, unpinned MCP servers, contradictions, file-vs-code drift, dead references. **[docs/check.md](docs/check.md)**
 
-### ⛔ Enforce the rules while the agent runs
+### Enforce the rules while the agent runs
 
 ```bash
 npx activate-agentmd init                 # attach the runtime guard; compile the "never" lines
@@ -51,7 +51,7 @@ npx activate-agentmd demo                 # two minutes, offline: watch it pause
 
 `enforce` turns the "never" lines your files already contain into each agent's own permissions: a block, or ask-first when the rule allows an exception. The runtime guard runs before every tool call in Claude Code, Gemini CLI and Cursor: it refuses what your files forbid (citing the line), pauses irreversible calls for a person, and signs every refusal, in 3.8–4.9 ms at p50. It parses the whole shell command, so `bash -c`, `sudo`, `$(…)` and flags in any position do not hide a forbidden one. **[docs/enforce.md](docs/enforce.md)**
 
-### 🔐 Lock what agents read and run
+### Lock what agents read and run
 
 ```bash
 npx activate-agentmd lock                 # write agentmd.lock and commit it
@@ -60,13 +60,13 @@ npx activate-agentmd lock --check         # in CI: fail on any change
 
 `agentmd.lock` hashes every file an agent reads and pins the exact code each MCP server runs (package, version, registry integrity, Docker digest). `lock --check` fails the pull request that edits a skill or hook script, swaps an MCP server, leaves one unpinned, or runs a release OSV lists as malicious. Sign the approved set with your own key with `bundle`. **[docs/lock.md](docs/lock.md)**
 
-### 🚦 Gate the pull requests that change them
+### Gate the pull requests that change them
 
 **[Agent.md Autopilot](https://github.com/apps/agent-md-autopilot)**, the GitHub App: one comment on every pull request (the problems for your agents, or an all-clear); PRs your AI agents open held to the rules your `AGENTS.md` and `CLAUDE.md` state; a PR that turns each new "never" rule into a real permission; and a failing check when a PR changes what AI reviewers read and only bots approved it. Or run the same checks in your own CI with `npx activate-agentmd ci --write`. **[Install on GitHub](https://github.com/apps/agent-md-autopilot/installations/new)** · **[docs/autopilot.md](docs/autopilot.md)**
 
 ---
 
-## 🧪 Try to sneak something past it
+## Try to sneak something past it
 
 | Attempt | What Agent.md does |
 | --- | --- |
@@ -85,7 +85,7 @@ npx activate-agentmd lock --check         # in CI: fail on any change
 
 ---
 
-## 📏 Measured, with limits
+## Measured, with limits
 
 - **0 known false alarms** on the instruction files of 146 company repositories, every reference finding checked by hand; precision is re-checked on 72 of them before each release.
 - **76 of 130** mechanically enforceable "never" rules from 72 public repositories compiled into permissions, with 0 wrong compilations (570 rules labelled by hand, Dec 2026).
@@ -95,7 +95,7 @@ A pass is a floor, not a verdict. What each check cannot see: **[docs/KNOWN-LIMI
 
 ---
 
-## 🔓 What's open, and what runs where
+## What's open, and what runs where
 
 | Part | Licence | Where it runs |
 | --- | --- | --- |
@@ -108,31 +108,31 @@ Most commands make no network calls. The ones that do (package lookups, OSV, Git
 
 ---
 
-## 🤖 Supported agents
+## Supported agents
 
 | Agent | Checked by `lint` | "Never" lines enforced | Runtime guard |
-| --- | :--: | :--: | :--: |
-| Claude Code | ✅ | ✅ permissions | ✅ `PreToolUse` |
-| Gemini CLI | ✅ | ⚠️ printed policy | ✅ `BeforeTool` (verified live) |
-| Cursor | ✅ | ❌ no repo deny list | ✅ `preToolUse` |
-| Codex | ✅ | ✅ rules | ⚠️ advisory MCP check |
-| GitHub Copilot | ✅ | ❌ | ❌ no hook |
+| --- | --- | --- | --- |
+| Claude Code | yes | yes, as permissions | yes, `PreToolUse` |
+| Gemini CLI | yes | printed as a policy to install | yes, `BeforeTool` (verified live) |
+| Cursor | yes | no repo-level deny list | yes, `preToolUse` |
+| Codex | yes | yes, as rules | advisory MCP check |
+| GitHub Copilot | yes | no | no hook |
 
 Details: **[docs/agents.md](docs/agents.md)**.
 
 ---
 
-## 📚 Standards registry
+## Standards registry
 
 Separate and optional. This repository also holds 300+ engineering standards (security, backend, database, testing and more), written once in [`_canonical/`](_canonical) and loaded only when the agent works in that area. Plain `init` installs none of them; `init --presets` adds the ones that match your stack. **[docs/standards.md](docs/standards.md)**
 
 ---
 
-## 📖 Docs
+## Docs
 
 [Getting started](docs/getting-started.md) · [Check](docs/check.md) · [Enforce](docs/enforce.md) · [Lock](docs/lock.md) · [Autopilot](docs/autopilot.md) · [CLI reference](docs/cli.md) · [Data and network](docs/data-and-network.md) · [Known limits](docs/KNOWN-LIMITS.md) · [Why](docs/why.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md)
 
-## 🤝 Contributing
+## Contributing
 
 Questions are welcome in the [Agent.md Discord](https://discord.gg/AmukvXywRr). Standards are plain markdown in `_canonical/<Category>/<name>.md`; the bar, and how to show that a standard changes what a model writes, is in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 
@@ -144,6 +144,6 @@ The CLI, the standards and the docs are [MIT](LICENSE). The runtime guard binary
 
 **[agentmd.tech](https://agentmd.tech)** · **[npm](https://www.npmjs.com/package/activate-agentmd)** · **[X @agent_dot_md](https://x.com/agent_dot_md)**
 
-<sub>If Agent.md saved you a debugging session, a ⭐ helps the next person find it.</sub>
+<sub>If Agent.md saved you a debugging session, a star helps the next person find it.</sub>
 
 </div>
