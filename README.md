@@ -10,9 +10,9 @@
 
 The files your agents follow, checked every time.<br>
 
-Your coding agent reads `CLAUDE.md`, `AGENTS.md`, rules, skills, hooks and MCP configs before it reads a line of your code, then does what they say.<br>
-Agent.md checks those files, enforces the rules they state, locks what agents read and run, and gates the pull requests that change them.<br>
-Deterministic: no model decides anything. Any repo, no account, nothing uploaded.
+**Agent.md** (npm: `activate-agentmd`) is a security linter, lockfile and runtime guard for the files AI coding agents obey: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules, Copilot instructions, `SKILL.md` skills, hooks and MCP server configs.<br>
+It finds leaked secrets, prompt injection and supply-chain risks in them, turns their "never" rules into Claude Code and Codex permissions, blocks forbidden commands with a hook in Claude Code, Gemini CLI and Cursor, and pins MCP servers in `agentmd.lock`.<br>
+Deterministic: no model decides anything. Any repo, no account, nothing uploaded. (Not the `AGENTS.md` file format itself: Agent.md is the tool that checks it.)
 
 ```bash
 npx activate-agentmd audit your/repo
