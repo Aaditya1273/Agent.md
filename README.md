@@ -11,7 +11,7 @@
 The files your agents follow, checked every time.<br>
 
 Your AI coding agent reads `CLAUDE.md`, `AGENTS.md`, rules, skills, hooks and MCP configs before it reads a line of your code, then does what they say.<br>
-Agent.md **checks** them (26 deterministic checks), **keeps** the hard rules through compaction, **turns** "never" lines into real deny rules, and **guards** what the agent runs: every install, and every irreversible call.<br>
+Agent.md **checks** them (31 deterministic checks), **keeps** the hard rules through compaction, **turns** "never" lines into real deny rules, and **guards** what the agent runs: every install, and every irreversible call.<br>
 Any repo. No account. Nothing uploaded.
 
 ```bash
@@ -21,12 +21,13 @@ npx activate-agentmd audit your/repo
 **New: [Agent.md Autopilot](https://github.com/apps/agent-md-autopilot), the GitHub App.** Install it once and it works by itself:
 it leaves one comment on every pull request (the problems for your agents, or an all-clear), holds the PRs your AI agents
 open to the rules your `AGENTS.md` and `CLAUDE.md` already state, turns the corrections your reviewers keep giving into rules,
-and opens a PR that makes each new "never" rule a real permission: a block, or an ask-first when the rule allows an exception.
+opens a PR that makes each new "never" rule a real permission (a block, or an ask-first when the rule allows an exception),
+and fails a PR that changes what AI reviewers read when no maintainer approved it.
 Deterministic checks; no model decides anything.<br>
 **[Install on GitHub](https://github.com/apps/agent-md-autopilot/installations/new)** · [Dashboard](https://app.agentmd.tech)
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
-[![26 checks](https://img.shields.io/badge/lint-26%20deterministic%20checks-4bc680)](#-agentmd-lint-the-26-checks)
+[![31 checks](https://img.shields.io/badge/lint-31%20deterministic%20checks-4bc680)](#-agentmd-lint-the-31-checks)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AmukvXywRr)
@@ -84,6 +85,7 @@ Real output, on a small example repo:
 | `npx activate-agentmd verify receipt.json` | Who signed a guard refusal or a context bundle, and whether it is intact |
 | `npx activate-agentmd cost` | What your always-on context costs per developer per month, and what `--fix` gives back |
 | `npx activate-agentmd sbom --out bom.json` | Context bill of materials (CycloneDX 1.6): every file, skill, script, hook, MCP server and grant an agent loads, hashed |
+| `npx activate-agentmd lock` | `agentmd.lock`: the lockfile for what your agents read and run. `lock --check` fails CI when it drifts |
 | `npx activate-agentmd ci --write` | All of it on every pull request, as one GitHub Actions workflow |
 | `npx activate-agentmd init --presets` | Optional: version notes and engineering standards for your exact stack |
 
@@ -123,7 +125,7 @@ In 320 runs across 40 projects, **90.1% of agent choices followed an outdated in
 
 | | Feature | The pain it removes |
 | --- | --- | --- |
-| 🔒 | **`lint` / `audit`**: 26 deterministic checks on every file an agent reads: leaked keys, prompt injection, invisible Unicode, hidden HTML-comment instructions, look-alike packages, untrusted install sources, unpinned MCP servers, shell-wide permission grants, contradictions, file-vs-code drift, duplicate skills, bloat, dead references, stale pins. `--fix` deletes what only costs tokens. Exit 1 in CI; SARIF for code scanning. | Secrets, injected instructions and poisoned setup steps reaching the model; files that drifted from the code |
+| 🔒 | **`lint` / `audit`**: 31 deterministic checks on every file an agent reads: leaked keys, prompt injection, invisible Unicode, hidden HTML-comment instructions, look-alike packages, untrusted install sources, unpinned MCP servers, shell-wide permission grants, contradictions, file-vs-code drift, duplicate skills, bloat, dead references, stale pins. `--fix` deletes what only costs tokens. Exit 1 in CI; SARIF for code scanning. | Secrets, injected instructions and poisoned setup steps reaching the model; files that drifted from the code |
 | 📌 | **`pin`**: a Claude Code `SessionStart` hook that re-injects the hard rules after every `/compact` and resume, inside a token budget you set. | Rules that disappear halfway through a long session |
 | ⛔ | **`enforce`**: reads every "never" sentence for the exact command, path or code it bans ("never run `tsc` directly", "never edit `docs/generated/`", "never `gh pr merge`", "do not use npm/yarn/pnpm", force-push, `rm -rf`, `.env` …) and writes it as a permission for Claude Code, Codex and the runtime guard: blocked when the rule is unconditional, ask-first when it has an exception ("unless asked"). Reports what stays prose. `--check` fails CI on a gap. On 570 real rules from 72 public repos it compiles 76 of the 130 enforceable ones, with no false compilation. | "Never" that nothing enforces |
 | 🚦 | **Runtime guard** (attached by `init`): a hook before every tool call in Claude Code, Gemini CLI and Cursor. Irreversible actions (force-push, dropping a database, deleting a volume) pause for a person; the project's own "never" lines are refused, citing the line; look-alike package installs pause with no network; every refusal is signed. No model in the loop. | An agent doing the one thing the file said never to do |
@@ -137,6 +139,7 @@ In 320 runs across 40 projects, **90.1% of agent choices followed an outdated in
 | 🔔 | **`notify`**: the guard posts each refusal to Slack, Discord or any https webhook the moment it happens: the kind of action and the reason, never the arguments. The agent cannot switch it off. | An agent stopped while nobody was watching the terminal |
 | 💸 | **`cost`**: what your always-on context costs per developer per month, per agent. `--budget` fails a PR that pushes it over your limit. | Context that only grows |
 | 📋 | **`sbom`**: a context bill of materials in CycloneDX 1.6: every instruction file, rule, skill and script, subagent, hook, MCP server and permission grant, hashed. | "What was this agent loading?" has no answer today |
+| 🔐 | **`lock`**: `agentmd.lock` hashes every file an agent reads (instructions, rules, skills and their scripts, hook scripts, MCP and agent settings) and pins the exact code each MCP server runs (package, version, registry integrity, Docker digest). `lock --check` fails the PR on any change, on an unpinned server, or when OSV lists a server's release as malicious; `--strict` also fails `npx`/`uvx` servers that fetch dependencies at every start. No key to manage. | A trojanized MCP server that runs before any approval prompt; a skill or hook changed without review |
 | ⇅ | **Version pins + checks**: reads the majors you actually run and puts their breaking changes in the agent's context; 15 deterministic checks across 13 libraries catch the old API in the diff. | Deprecated code that compiles, passes review, and breaks later |
 | ✍️ | **Signed context bundles and receipts**: sign the exact set of instruction files your team approved with your own Ed25519 key; CI fails on any change. Bundles and guard refusals share one receipt format, and `verify` says who signed one. | Unreviewed rule changes; a refusal nobody can check |
 | 📚 | **300+ engineering standards, on demand**: security, backend, database, frontend, API, testing, DevOps, motion design and more, loaded only when the agent works in that area. | Re-writing the same 400-line rules file in every repo |
@@ -293,7 +296,10 @@ npx activate-agentmd review --fast --fail-on=high
 | Move a file and leave `CLAUDE.md` pointing at the old path | `stale-reference`, with where the file is now |
 | Tell the agent "use 4 spaces" when `.editorconfig` says tabs | `code-drift`; `--fix` adds the precedence sentence |
 | Ship two skills with the same name in one folder | `skill-conflict`: the agent would load one at random |
-| `npx -y some-mcp-server@latest` in an MCP config | `mcp-unpinned` |
+| `npx -y some-mcp-server@latest` in an MCP config | `mcp-unpinned`; `lock --check` fails until it is pinned |
+| Swap an MCP server's package, or edit a hook script, in a PR | `lock --check` fails CI and names the file or server |
+| Hide the forbidden command: `sudo git push --force`, `bash -c "…"`, `echo $(gh pr merge 1)`, `git push origin main --force` | the runtime guard parses the whole line with a real shell parser (mvdan/sh) and still refuses it: wrappers, `$(…)`, `eval`, heredocs, `if`/`for` bodies, flags in any position |
+| Plant `core.fsmonitor = <command>` in `.git/config` (GitSpawn) | `git-config-runs-command` error; the runtime guard pauses every git call the agent makes in that repo |
 | Edit an approved instruction file without sign-off | `bundle verify` fails CI |
 | Grow the always-on file a little every week | `accretion` reads git history; `cost --budget` fails the PR that crosses your limit |
 
@@ -342,11 +348,12 @@ npx activate-agentmd review --fast --fail-on=high
 
 ## 🏛 The pillars in depth
 
-### 🔒 `agentmd lint`: the 26 checks
+### 🔒 `agentmd lint`: the 31 checks
 
 | Severity | Rule | Catches |
 | --- | --- | --- |
 | error | `secret` | Anthropic, OpenAI, GitHub, AWS, Slack, Stripe, Google keys; private keys; long values assigned to secret names. Placeholders are ignored; the secret is never echoed. |
+| error · warning | `git-config-runs-command` · `git-commondir-planted` · `agent-env-file` · `local-settings-hooks` · `local-settings-shared` (new) | files that run a command the moment an agent opens the repo: `core.fsmonitor` (or ssh, pager, askpass, diff, filter commands) in `.git/config` (GitSpawn, 7 agents), a planted `.git/commondir` ([CVE-2026-40068](https://github.com/advisories/GHSA-q5hj-mxqh-vv77)), a committed `.gemini/.env` ([CVE-2026-12537](https://www.cve.org/CVERecord?id=CVE-2026-12537), CVSS 10), hooks in a shared `.claude/settings.local.json` (CVE-2026-48124), and approvals saved there by "don't ask again", which store the full command, credentials included (secrets were in 1,122 of 104,185 public copies, Apiiro, Nov 2026). `fsmonitor = true`, Husky and git-lfs are not findings. Agent.md's own git calls run with `core.fsmonitor=false`, so scanning a hostile repo cannot trigger it. |
 | error | `injection` | "ignore previous instructions", permission-bypass flags, zero-width / bidi / tag characters, instructions hidden in HTML comments, hooks that pipe a download into a shell |
 | error · warning | `skill-payload` | skill scripts that pipe a download into a shell, `eval` decoded data, serialise the environment or read credential stores while calling out |
 | error · warning | `install-source` | `--extra-index-url`, `--index-url`, `--registry` or `--trusted-host` pointing anywhere but the ecosystem's registry, plain-HTTP indexes, hidden directives in `requirements.txt`, `PIP_CONFIG_FILE` redirection |
