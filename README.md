@@ -20,6 +20,7 @@ npx activate-agentmd audit your/repo
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
 [![36 checks](https://img.shields.io/badge/lint-36%20deterministic%20checks-4bc680)](docs/check.md)
+[![Agent safety](https://img.shields.io/endpoint?url=https%3A%2F%2Fapp.agentmd.tech%2Fscore%2FAaditya1273%2FAgent.md%2Fshields)](docs/score.md)
 [![License](https://img.shields.io/badge/license-MIT%20CLI%20%C2%B7%20closed--source%20guard-blue.svg)](#whats-open-and-what-runs-where)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AmukvXywRr)
 
