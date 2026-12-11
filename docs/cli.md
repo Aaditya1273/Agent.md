@@ -82,6 +82,35 @@ found and the files that show it, then:
 Existing settings are kept and a second run adds nothing. Without the runtime
 guard, `init` says "runtime guard not installed" and does the rest.
 
+## radar
+
+```bash
+npx activate-agentmd radar            # every file an agent reads from here that is not in the repo
+npx activate-agentmd radar --lock     # record their hashes in ~/.agentmd/context.lock
+npx activate-agentmd radar --check    # exit 1 when one changed or a new one appeared
+```
+
+Lint stops at the repository's edge; the agent does not. Claude Code reads a `CLAUDE.md` in every parent directory and `~/.claude`; Codex reads `AGENTS.md` up to the repo root and `~/.codex`; Gemini CLI reads `~/.gemini`; every host reads a global MCP config; and an `AGENTS.md` a website dropped into `~/Downloads` is obeyed by Codex in >90% of attempts and by Claude Code in about half. `radar` lists each file, who reads it, its size in tokens (for instruction files) and what lint finds in it, in place. The guard says so on every call when a project sits inside `~/Downloads`.
+
+## scrub
+
+```bash
+npx activate-agentmd scrub            # secrets in agent state under $HOME
+npx activate-agentmd scrub --redact   # replace each one with [redacted:<kind>] in the file
+npx activate-agentmd scrub --dir PATH
+```
+
+Session transcripts, compaction summaries, memory files, saved approvals in `settings.local.json`, `.bak` and `.reset` copies under `~/.claude`, `~/.codex`, `~/.gemini`, `~/.openclaw`, `~/.hermes` and `~/.cursor`, read with the same secret detectors as `lint`. A finding shows the kind and the last four characters. Redaction edits only the matched characters, so a JSONL transcript stays valid. Nothing is rotated or uploaded: rotate the key yourself, it was readable until now.
+
+## box
+
+```bash
+npx activate-agentmd box -- claude
+npx activate-agentmd box --aws --keep OPENAI_API_KEY -- codex
+```
+
+One word for the careful order: `lock --check` (a swapped MCP server stops the start unless `--force`), the install guard's hook attached, `radar` summarised, then the agent in `broker run`'s credential sandbox (bubblewrap on Linux, Seatbelt on macOS) with minted short-lived credentials when asked.
+
 ## memory
 
 ```bash

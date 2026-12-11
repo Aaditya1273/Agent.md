@@ -19,7 +19,7 @@ npx activate-agentmd audit your/repo
 ```
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
-[![31 checks](https://img.shields.io/badge/lint-31%20deterministic%20checks-4bc680)](docs/check.md)
+[![36 checks](https://img.shields.io/badge/lint-36%20deterministic%20checks-4bc680)](docs/check.md)
 [![License](https://img.shields.io/badge/license-MIT%20CLI%20%C2%B7%20closed--source%20guard-blue.svg)](#whats-open-and-what-runs-where)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AmukvXywRr)
 
@@ -40,7 +40,11 @@ npx activate-agentmd lint                 # this repo; exit 1 in CI, SARIF for c
 npx activate-agentmd audit owner/repo     # any public repo, without cloning it
 ```
 
-31 deterministic checks on instruction files, rules, skills and their scripts, subagents, hooks, memory files and MCP configs: leaked keys, prompt injection, invisible Unicode, instructions hidden in HTML comments, look-alike packages, untrusted install sources, repos that run a command the moment an agent opens them, unpinned MCP servers, contradictions, file-vs-code drift, dead references. **[docs/check.md](docs/check.md)**
+36 deterministic checks on instruction files, rules, skills and their scripts, subagents, hooks, memory files and MCP configs: leaked keys, prompt injection, invisible Unicode, instructions hidden in HTML comments, look-alike packages, untrusted install sources, repos that run a command the moment an agent opens them, unpinned MCP servers, servers bound to every network interface, hooks that run before the first prompt, contradictions, file-vs-code drift, dead references, and rules that never apply (a mistyped permission, a hook with no script, an AGENTS.md that Claude Code skips). **[docs/check.md](docs/check.md)**
+
+`radar` lists what lint cannot reach: every file an agent reads from here that is not in the repository (a `CLAUDE.md` in a parent directory, `~/.claude`, `~/.codex`, `~/.gemini`, global MCP configs, an `AGENTS.md` a website dropped into `~/Downloads`), linted in place; `--lock` records them. `scrub` finds the secrets an agent has already written into its transcripts, memory and saved approvals, and redacts them in place. **[docs/cli.md](docs/cli.md)**
+
+`score` turns the audit into one grade, A to F, by a published rubric: secrets and injection, rules enforced, supply chain, hygiene, context cost, with the three fixes that raise it. A secret is an F whatever else is right. `--badge` writes the SVG; the hosted badge refreshes daily. **[docs/score.md](docs/score.md)**
 
 ### Enforce the rules while the agent runs
 
@@ -49,7 +53,7 @@ npx activate-agentmd init                 # attach the runtime guard; compile th
 npx activate-agentmd demo                 # two minutes, offline: watch it pause and refuse
 ```
 
-`enforce` turns the "never" lines your files already contain into each agent's own permissions: a block, or ask-first when the rule allows an exception. The runtime guard runs before every tool call in Claude Code, Gemini CLI and Cursor: it refuses what your files forbid (citing the line), pauses irreversible calls for a person, and signs every refusal, in 3.8–4.9 ms at p50. It parses the whole shell command, so `bash -c`, `sudo`, `$(…)` and flags in any position do not hide a forbidden one. **[docs/enforce.md](docs/enforce.md)**
+`enforce` turns the "never" lines your files already contain into each agent's own permissions: a block, or ask-first when the rule allows an exception; a rule about pull requests, issues or workflows also denies the GitHub MCP server's tool for it. A `Network:` line becomes the guard's egress allowlist. An organisation's `.agentmd/org.json` (in its `.github` repository) applies to every repo: rules every agent obeys, a banned list of MCP servers and files that fails every repo's CI, and a network cap. The runtime guard runs before every tool call in Claude Code, Gemini CLI and Cursor: it refuses what your files forbid (citing the line), through the shell as well as the Edit and Read tools, pauses irreversible calls and `curl | sh` for a person, refuses an MCP server whose config drifted from `agentmd.lock` and an install under 48 hours old, notices when a deny rule was removed from `settings.json`, and writes every decision to a hash-chained ledger with an HTML replay, in 3.8–4.9 ms at p50. It parses the whole shell command, so `bash -c`, `sudo`, `$(…)` and flags in any position do not hide a forbidden one. **[docs/enforce.md](docs/enforce.md)**
 
 ### Lock what agents read and run
 
@@ -58,7 +62,7 @@ npx activate-agentmd lock                 # write agentmd.lock and commit it
 npx activate-agentmd lock --check         # in CI: fail on any change
 ```
 
-`agentmd.lock` hashes every file an agent reads and pins the exact code each MCP server runs (package, version, registry integrity, Docker digest). `lock --check` fails the pull request that edits a skill or hook script, swaps an MCP server, leaves one unpinned, or runs a release OSV lists as malicious. Sign the approved set with your own key with `bundle`. **[docs/lock.md](docs/lock.md)**
+`agentmd.lock` hashes every file an agent reads and pins the exact code each MCP server runs (package, version, registry integrity, Docker digest). `lock --check` fails the pull request that edits a skill or hook script, swaps an MCP server, leaves one unpinned, runs a release OSV lists as malicious, or runs anything the organisation banned. Sign the approved set with your own key with `bundle`. **[docs/lock.md](docs/lock.md)**
 
 ### Gate the pull requests that change them
 

@@ -54,6 +54,18 @@ Settings → SSH and GPG keys → New SSH key, key type **Signing key**, and you
 receipts verify against github.com with nothing else from you. Or add the
 JSON it prints to `.agentmd/signers.json` in a reviewed pull request.
 
+## The ledger behind the receipts
+
+A receipt is one refusal, signed. The ledger is everything: every decision the guard made on the machine, allowed or not, as one line of a SHA-256 hash chain in `~/.agentmd/guard/t/local/audit.jsonl`, written as the call happens. A person's approval (`agentmd allow`, or the approval window) is its own link, attributed to a human, so the chain shows the refusal and who let the call through.
+
+```bash
+agentmd-guard ledger                 # the last 30 decisions, and whether the chain verifies
+agentmd-guard ledger verify          # walk the whole chain; exit 1 on a break
+agentmd-guard ledger replay          # a self-contained HTML timeline, written locally
+```
+
+Arguments appear as a hash, as in a receipt: the ledger proves what was decided, not what was typed, so it can be attached to a pull request. `AGENTMD_LEDGER_DISABLED=1` turns it off.
+
 ## What it does not prove
 
 The guard's key lives on the developer's machine
