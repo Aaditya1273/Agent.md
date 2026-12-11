@@ -19,7 +19,7 @@ npx activate-agentmd audit your/repo
 ```
 
 [![npm version](https://img.shields.io/npm/v/activate-agentmd?color=6366f1&label=activate-agentmd)](https://www.npmjs.com/package/activate-agentmd)
-[![31 checks](https://img.shields.io/badge/lint-31%20deterministic%20checks-4bc680)](docs/check.md)
+[![34 checks](https://img.shields.io/badge/lint-34%20deterministic%20checks-4bc680)](docs/check.md)
 [![License](https://img.shields.io/badge/license-MIT%20CLI%20%C2%B7%20closed--source%20guard-blue.svg)](#whats-open-and-what-runs-where)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AmukvXywRr)
 
@@ -40,7 +40,9 @@ npx activate-agentmd lint                 # this repo; exit 1 in CI, SARIF for c
 npx activate-agentmd audit owner/repo     # any public repo, without cloning it
 ```
 
-31 deterministic checks on instruction files, rules, skills and their scripts, subagents, hooks, memory files and MCP configs: leaked keys, prompt injection, invisible Unicode, instructions hidden in HTML comments, look-alike packages, untrusted install sources, repos that run a command the moment an agent opens them, unpinned MCP servers, contradictions, file-vs-code drift, dead references. **[docs/check.md](docs/check.md)**
+34 deterministic checks on instruction files, rules, skills and their scripts, subagents, hooks, memory files and MCP configs: leaked keys, prompt injection, invisible Unicode, instructions hidden in HTML comments, look-alike packages, untrusted install sources, repos that run a command the moment an agent opens them, unpinned MCP servers, contradictions, file-vs-code drift, dead references, and rules that never apply (a mistyped permission, a hook with no script, an AGENTS.md that Claude Code skips). **[docs/check.md](docs/check.md)**
+
+`score` turns the audit into one grade, A to F, by a published rubric: secrets and injection, rules enforced, supply chain, hygiene, context cost, with the three fixes that raise it. A secret is an F whatever else is right. `--badge` writes the SVG; the hosted badge refreshes daily. **[docs/score.md](docs/score.md)**
 
 ### Enforce the rules while the agent runs
 
