@@ -10,6 +10,8 @@ npx activate-agentmd lock --check --strict   # also fail npx/uvx servers that fe
 
 `agentmd.lock` hashes every file an agent reads (instructions, rules, skills and their scripts, hook scripts, MCP and agent settings, `.vscode/tasks.json`) and pins the exact code each MCP server runs: package and exact version with registry integrity, a Docker digest, or a URL (query strings, which can carry tokens, are never written). Git-ignored files differ per machine and stay out, so a laptop and CI agree. Writing the lock asks npm and PyPI for integrity; `lock --check` asks OSV about pinned servers, and `--offline` skips both. Measured on 72 company repositories: 1,619 files and 35 MCP servers locked, 0 drift reported right after locking.
 
+`lock --check` also reads the organisation's policy (`.agentmd/org.json` in the org's `.github` repository, see [enforce.md](enforce.md)): a banned MCP server or file fails the check whatever the lock says, and re-locking does not lift a ban. The runtime guard reads the same lock on every MCP tool call: a server whose configuration drifted from it is refused until a person re-locks.
+
 ## `integrity`, `sweep`, `sbom`
 
 - **`integrity --install`**: a baseline of every file that configures the agent, kept outside the repository. A change made outside git (a hook planted in a gitignored `.claude/settings.local.json`, a server added to `.mcp.json`, a line appended to `CLAUDE.md`) is named before the next session reads it; `--restore` puts the files back.

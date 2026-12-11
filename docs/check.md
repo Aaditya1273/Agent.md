@@ -33,7 +33,7 @@ Real output, on a small example repo:
   WARNING CLAUDE.md:3  stale-reference
           `src/auth/middleware.ts` does not exist in this repository. The agent will look for it and guess.
 
-# 🔒 `agentmd lint`: the 31 checks
+# 🔒 `agentmd lint`: the 36 checks
 
 | Severity | Rule | Catches |
 | --- | --- | --- |
@@ -44,7 +44,9 @@ Real output, on a small example repo:
 | error · warning | `install-source` | `--extra-index-url`, `--index-url`, `--registry` or `--trusted-host` pointing anywhere but the ecosystem's registry, plain-HTTP indexes, hidden directives in `requirements.txt`, `PIP_CONFIG_FILE` redirection |
 | error · warning | `package-swap` · `package-missing` | an install or a rule that names a typosquat of a package you install or of a widely used one (`reqeusts`, `lodahs`, `crossenv`, `@anthropic/sdk`). With `--online` (on by default in `audit`) npm and PyPI are asked: a name **nobody has registered** is an error (slopsquatting), and an established package is never flagged |
 | warning | `code-drift` 🆕 | an indentation rule `.editorconfig` contradicts; a test command for a runner the repo does not install. `--fix` adds: *"When this file and the existing code disagree, follow the code and say so in the reply."* |
-| warning | `mcp-unpinned` · `skill-preapproval` · `agent-description` | `npx -y server` with no version or `@latest`, `allowed-tools: Bash` in a skill, subagents that never load for want of a description |
+| warning | `mcp-unpinned` · `mcp-bind-all` · `skill-preapproval` · `agent-description` | `npx -y server` with no version or `@latest`, an MCP server bound to `0.0.0.0` (reachable from the whole network; OpenClaw's default exposed ~245,000 agents, CVE-2026-25253), `allowed-tools: Bash` in a skill, subagents that never load for want of a description |
+| warning · notice | `dead-rule` · `dead-hook` · `precedence-shadowed` | rules that never apply: a permission rule Claude Code cannot match (`Write(path)`, `Glob(path)` and `Grep(path)` rules do not match per the docs, an `mcp__` rule with parentheses is skipped, a misspelled tool name matches nothing; a dead deny allows what it meant to forbid), a hook whose script is not in the repository, and a root `AGENTS.md` that Claude Code skips because a `CLAUDE.md` exists and does not import it (a verbatim copy or a symlink is fine). 72 public repositories: 10 findings, 0 false alarms |
+| notice | `session-start-hook` | a SessionStart hook that runs a command before the first prompt with no confirmation (the shape of the MIOU and Tensorlake payloads); Agent.md's own hooks are not findings |
 | warning | `conflict` | "always X" and "never X" in the same file; a bare `npm install` in a repo locked with pnpm. The model picks one at random |
 | warning | `bloat` · `blind-reference` · `stale-reference` · `stale-pins` · `permissions` | always-on files over 200 lines, `@file` links to nothing, paths that no longer exist (and where the file moved), pins out of date, grants that run any code like `Bash(python:*)` |
 | notice | `skill-conflict` 🆕 · `skill-network` · `skill-frontmatter` | two skills with the same name in one skills folder, every host a skill script contacts, a skill without the `name` and `description` the specification requires |

@@ -8,6 +8,44 @@ npx activate-agentmd enforce --write    # "never" lines become block or ask-firs
 npx activate-agentmd demo               # two minutes, offline: see it pause and refuse
 ```
 
+## What a "never" line becomes
+
+| You write | The agent gets |
+| --- | --- |
+| "Never force-push." | `Bash(git push --force:*)` and `Bash(git push -f:*)` denied in Claude Code; a forbidden `prefix_rule` for Codex; the same command rule in the guard's policy, enforced for Cursor and Gemini CLI through the guard hook |
+| "Never merge pull requests." | `Bash(gh pr merge:*)` **and** `mcp__<your-github-server>__merge_pull_request`, under the name your `.mcp.json` gives the server; "never merge PRs *that fail CI*" is a rule about which PRs and stays with the model |
+| "Do not approve your own PRs." | `gh pr review --approve` and the GitHub MCP review tools |
+| "Never edit `CHANGELOG.md`." | `Edit(./CHANGELOG.md)`, and in the guard also `echo >> CHANGELOG.md`, `sed -i`, `tee`, `cp … CHANGELOG.md`, `rm`, `git checkout -- CHANGELOG.md` |
+| "Never read `.env`." | `Read(./.env)`, and in the guard also `cat .env`, `grep KEY .env`, `source .env`, `cp .env /tmp`, `curl -d @.env …` |
+| "Never run X without approval." | the same rules as *ask-first* instead of deny |
+| `Network: github.com, *.npmjs.org, pypi.org` | the guard's egress allowlist: a URL in a shell command, a new or changed git remote, a package index or registry flag, an API base URL set in the environment, a scp target or the url of a fetch tool is refused for any other host, by name, at call time. An entry covers its subdomains; local addresses always pass |
+
+`enforce --check` fails CI when a written rule has no permission behind it, judged against the agents the repository configures. Scored on 570 hand-labelled rules from 72 public repositories: 76 of the 130 enforceable ones compile, with no false compilation.
+
+## One policy for the organisation
+
+Put `.agentmd/org.json` in your organisation's `.github` repository:
+
+```json
+{
+  "version": 1,
+  "rules": ["Never force-push.", "Never merge pull requests."],
+  "banned": { "servers": ["evil-mcp@1.0.0", "ghcr.io/x/y"], "files": ["sha256:…"] },
+  "network": { "allow": ["github.com", "*.npmjs.org", "pypi.org"] }
+}
+```
+
+Every repository in the organisation inherits it at check time, read live from the `.github` repository, never from a copy an agent could edit. `rules` compile into each repo's permissions under that repo's own server names; `banned` is the kill switch: an MCP server (by package, `name@version`, image or host) or a file (by hash) on the list fails `lock --check` in every repo, is denied whole (`mcp__<name>`) for Claude Code and the guard, and fails the Autopilot check on any pull request that brings it in; `network.allow` caps every repo's `Network:` line, which can only narrow it. `AGENTMD_ORG_POLICY=<path|url>` points `enforce` and `lock --check` at another copy, for tests and mirrors.
+
+## What the guard refuses without being asked
+
+- **The lock gate.** An MCP server whose configuration no longer matches `agentmd.lock` (a swapped package, a new server, an edited `.mcp.json`) has every tool call refused until a person reviews the change and re-locks. The host already spawned the server; its tools are not used.
+- **The default denylist.** `curl … | sh`, `wget … | bash`, `bash <(curl …)`, `eval "$(curl …)"` and `base64 -d | sh` pause for a person in every repository.
+- **The release-age gate.** An install that resolves to a version published under 48 hours ago is refused (`AGENTMD_MIN_AGE_HOURS`; 0 turns it off; a registry that cannot be reached never blocks). That window is where a compromised maintainer's upload sits before anyone has read it.
+- **Tampering.** The compiled policy lists the deny rules `.claude/settings.json` must keep; when one disappears mid-session, the guard still refuses the call and tells the person on every call until the file is restored. A tool input that repeats a JSON key is refused as ambiguous.
+- **Memory provenance.** Every `Write` to a memory file gets a provenance line (agent, session, time, not reviewed by a person), so a poisoned note cannot pass for the user's words.
+- **The ledger.** Every decision, allowed or not, is one line of a SHA-256 hash chain on the machine (`~/.agentmd/guard/t/local/audit.jsonl`); a person's approval is its own link. `agentmd-guard ledger` lists, `ledger verify` walks the chain, `ledger replay` writes a self-contained HTML timeline. Arguments appear as a hash: the page proves what was decided, not what was typed.
+
 # 🚦 The runtime guard
 
 `init` attaches it as a hook wherever the host runs one before a tool call, after checking its SHA-256:
