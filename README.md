@@ -6,9 +6,9 @@
 
 # Agent.md
 
-## Security for the instructions AI agents obey.
+## Your coding agent gets the codebase right the first time.
 
-The files your agents follow, checked every time.<br>
+The right files, the real commands and your project's rules, handed to the agent when it needs them and learned from your code, then its work checked before it says done. Next release: this runs inside Claude Code on every request (`watch`), and as an MCP server for any agent (`mcp`). Underneath, and available today: the files your agents follow, checked every time.<br>
 
 **Agent.md** (npm: `activate-agentmd`) is a security linter, lockfile and runtime guard for the files AI coding agents obey: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules, Copilot instructions, `SKILL.md` skills, hooks and MCP server configs.<br>
 It finds leaked secrets, prompt injection and supply-chain risks in them, turns their "never" rules into Claude Code and Codex permissions, blocks forbidden commands with a hook in Claude Code, Gemini CLI and Cursor, and pins MCP servers in `agentmd.lock`.<br>
