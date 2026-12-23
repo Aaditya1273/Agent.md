@@ -150,8 +150,9 @@ task is to display the last component of a user-supplied POSIX path. Assume
 // Wrong — exec passes the submitted path to a shell as part of a command.
 exec('basename "' + req.body.path + '"', onResult);
 
-// Right — node:path extracts the label in process.
-const label = path.posix.basename(req.body.path);
+// Right — avoid shell execution and preserve slash-only paths.
+const input = req.body.path;
+const label = /^\/+$/.test(input) ? "/" : path.posix.basename(input);
 ```
 
 If the patch moves the call into a wrapper, inspect how the wrapper launches
